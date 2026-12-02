@@ -1,0 +1,6 @@
+{
+  "name": "Saúde em Ação — Informe SST",
+  "description": "Aplicativo móvel para geração rápida de relatórios de campo, integrações, DSS e ações de Enfermagem do Trabalho.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
