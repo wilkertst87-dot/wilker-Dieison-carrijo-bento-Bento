@@ -21,6 +21,7 @@ import {
   formatReportAsWhatsAppText,
   renderReportToBlob,
 } from './utils/renderReportCanvas';
+import { renderReportToPdfBlob } from './utils/renderReportPdf';
 import { parseInitialUrlState } from './utils/shareLink';
 import { useOnlineStatus, usePWAInstall } from './hooks/usePWAInstall';
 import { ReportForm } from './components/ReportForm';
@@ -75,6 +76,7 @@ export default function App() {
   );
   const [desktopView, setDesktopView] = useState<DesktopView>('workspace');
   const [isExporting, setIsExporting] = useState(false);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [shareTargetReport, setShareTargetReport] = useState<HealthReport | null>(null);
   const [showDirectLinkModal, setShowDirectLinkModal] = useState(false);
@@ -169,6 +171,26 @@ export default function App() {
     }
   };
 
+  const handleDownloadPdf = async () => {
+    setIsExportingPdf(true);
+    try {
+      const { blob, filename } = await renderReportToPdfBlob(report);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('PDF do informe baixado com sucesso.');
+    } catch {
+      showToast('Não foi possível gerar o arquivo PDF.');
+    } finally {
+      setIsExportingPdf(false);
+    }
+  };
+
   const handleCopyWhatsAppText = async () => {
     const formatted = formatReportAsWhatsAppText(report);
     try {
@@ -222,6 +244,16 @@ export default function App() {
 
       <button
         type="button"
+        onClick={handleDownloadPdf}
+        disabled={isExportingPdf}
+        className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#1D63B8] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#164f96] disabled:opacity-60 whitespace-nowrap shrink-0"
+      >
+        <FileText className="h-4 w-4" />
+        <span>{isExportingPdf ? 'Gerando PDF...' : 'Baixar PDF'}</span>
+      </button>
+
+      <button
+        type="button"
         onClick={handleDownloadPng}
         disabled={isExporting}
         className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#0F2942] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#173a5e] disabled:opacity-60 lg:hidden whitespace-nowrap shrink-0"
@@ -251,10 +283,10 @@ export default function App() {
       <button
         type="button"
         onClick={handlePrintPdf}
-        className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0"
+        className="col-span-2 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50 sm:col-span-1 whitespace-nowrap shrink-0"
       >
         <Printer className="h-4 w-4 text-slate-600" />
-        <span>Imprimir / PDF</span>
+        <span>Imprimir</span>
       </button>
     </div>
   );
