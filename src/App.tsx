@@ -440,9 +440,9 @@ export default function App() {
       )}
 
       {/* Main Content */}
-      <main className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:py-8">
+      <main className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:py-8 print:max-w-none print:p-0">
         {/* Desktop View */}
-        <div className="hidden lg:block">
+        <div className="hidden lg:block print:block">
           {desktopView === 'history' ? (
             <ReportHistory
               reports={history}
@@ -453,7 +453,7 @@ export default function App() {
               onDeleteReport={handleDeleteFromHistory}
             />
           ) : (
-            <div className="grid grid-cols-12 items-start gap-8">
+            <div className="grid grid-cols-12 items-start gap-8 print:block">
               <div className="no-print col-span-5">
                 <ReportForm
                   report={report}
@@ -462,7 +462,7 @@ export default function App() {
                 />
               </div>
 
-              <div className="col-span-7 space-y-4">
+              <div className="col-span-7 space-y-4 print:col-span-12">
                 <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3.5">
                   <div>
                     <h1 className="font-display text-sm font-bold text-[#0F2942]">
@@ -485,7 +485,7 @@ export default function App() {
         </div>
 
         {/* Mobile View */}
-        <div className="lg:hidden">
+        <div className="lg:hidden print:hidden">
           {mobileTab === 'editor' && (
             <div className="space-y-4">
               <ReportForm

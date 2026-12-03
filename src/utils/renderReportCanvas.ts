@@ -21,7 +21,6 @@ function wrapText(
   for (const para of paragraphs) {
     const trimmed = para.trim();
     if (!trimmed) {
-      lines.push('');
       continue;
     }
     const words = trimmed.split(/\s+/);
@@ -91,7 +90,7 @@ function drawCoverImage(
 
   ctx.save();
   drawRoundedRect(ctx, x, y, w, h, radius);
-  ctx.strokeStyle = '#E2E8F0';
+  ctx.strokeStyle = '#CBD5E1';
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.restore();
@@ -101,31 +100,39 @@ const CSS_LOGO_SRC = `${import.meta.env.BASE_URL}assets/aistudio/WhatsApp_Image_
 
 export async function renderReportToBlob(report: HealthReport): Promise<Blob> {
   const W = 1080;
-  const PAD = 56;
+  const PAD = 48;
   const INNER_W = W - PAD * 2;
   const LOGO_BOX_W = 240;
-  const LOGO_BOX_H = 88;
-  const HEADER_TEXT_W = INNER_W - LOGO_BOX_W - 32;
+  const LOGO_BOX_H = 92;
+  const HEADER_TEXT_W = INNER_W - LOGO_BOX_W - 28;
 
-  // Create offscreen measurement canvas
   const measureCanvas = document.createElement('canvas');
   const mCtx = measureCanvas.getContext('2d')!;
 
-  mCtx.font = '600 22px "Plus Jakarta Sans", sans-serif';
-  const workSiteLines = wrapText(mCtx, report.workSite || '—', HEADER_TEXT_W - 80);
+  mCtx.font = '600 25px "Plus Jakarta Sans", sans-serif';
+  const workSiteLines = wrapText(mCtx, report.workSite || '—', HEADER_TEXT_W - 84);
 
-  mCtx.font = '700 28px "Plus Jakarta Sans", sans-serif';
-  const headlineLines = wrapText(mCtx, report.headlineTitle || report.activity, INNER_W - 48);
+  mCtx.font = '600 24px "Public Sans", sans-serif';
+  const localLines = wrapText(mCtx, report.local || '—', INNER_W - 44);
+  const activityLines = wrapText(mCtx, report.activity || '—', INNER_W - 280);
 
-  mCtx.font = '400 24px "Public Sans", sans-serif';
-  const descLines = wrapText(mCtx, report.description || '', INNER_W - 48);
+  mCtx.font = '800 32px "Plus Jakarta Sans", sans-serif';
+  const headlineLines = wrapText(
+    mCtx,
+    report.headlineTitle || report.activity || 'Resumo da Ação',
+    INNER_W - 48
+  );
 
-  mCtx.font = '700 24px "Plus Jakarta Sans", sans-serif';
-  const closingLines = report.closingPhrase
+  mCtx.font = '400 26px "Public Sans", sans-serif';
+  const descLines = report.description.trim()
+    ? wrapText(mCtx, report.description, INNER_W - 48)
+    : [];
+
+  mCtx.font = '700 26px "Plus Jakarta Sans", sans-serif';
+  const closingLines = report.closingPhrase.trim()
     ? wrapText(mCtx, report.closingPhrase, INNER_W - 48)
     : [];
 
-  // Load logo safely
   let logoImg: HTMLImageElement | null = null;
   try {
     logoImg = await loadImage(CSS_LOGO_SRC);
@@ -133,7 +140,6 @@ export async function renderReportToBlob(report: HealthReport): Promise<Blob> {
     logoImg = null;
   }
 
-  // Load photos safely
   const loadedPhotos: { img: HTMLImageElement; caption: string }[] = [];
   for (const photo of report.photos) {
     try {
@@ -144,44 +150,57 @@ export async function renderReportToBlob(report: HealthReport): Promise<Blob> {
     }
   }
 
-  // Compute dynamic height
-  const topBannerH = 210 + Math.max(0, workSiteLines.length - 1) * 30;
-  const programHeaderH = 128;
-  const typeGridH = 176;
-  const metaGridH = 132;
-  const textCardH =
-    56 +
-    headlineLines.length * 36 +
-    20 +
-    descLines.length * 34 +
-    (closingLines.length > 0 ? 22 + closingLines.length * 32 : 0) +
-    36;
+  // Dynamic section heights with generous readable spacing
+  const topBannerH = Math.max(216, 178 + Math.max(0, workSiteLines.length - 1) * 34);
+  const programHeaderH = 140;
+  const typeGridH = 228;
+
+  const localBoxH = 44 + Math.max(1, localLines.length) * 32 + 16;
+  const actBoxH = 44 + Math.max(1, activityLines.length) * 32 + 18;
+  const metaBoxH = localBoxH + actBoxH;
+
+  const textCardInnerH =
+    36 +
+    headlineLines.length * 42 +
+    (descLines.length > 0 ? 18 + descLines.length * 36 : 0) +
+    (closingLines.length > 0 ? 18 + closingLines.length * 36 : 0) +
+    32;
 
   // Photo grid layout height
   let photoSectionH = 0;
+  if (loadedPhotos.length > 0) {
+    photoSectionH += 44; // Section heading
+  }
   if (loadedPhotos.length === 1) {
-    photoSectionH = 540 + (loadedPhotos[0].caption ? 42 : 0) + 32;
+    const capH = loadedPhotos[0].caption.trim() ? 46 : 0;
+    photoSectionH += 560 + capH + 16;
   } else if (loadedPhotos.length === 2) {
     const hasCaptions = loadedPhotos.some((p) => p.caption.trim());
-    photoSectionH = 380 + (hasCaptions ? 46 : 0) + 32;
+    photoSectionH += 390 + (hasCaptions ? 46 : 0) + 16;
   } else if (loadedPhotos.length >= 3) {
     const rows = Math.ceil(loadedPhotos.length / 2);
-    photoSectionH = rows * 350 + (rows - 1) * 20 + 32;
+    const anyCaptions = loadedPhotos.some((p) => p.caption.trim());
+    const rowH = anyCaptions ? 380 : 340;
+    photoSectionH += rows * rowH + (rows - 1) * 20 + 16;
   }
 
-  const signatureH = 124;
-  const mottoFooterH = 74;
+  const signatureH = 132;
+  const mottoFooterH = 82;
 
   const totalH =
     topBannerH +
     programHeaderH +
+    28 +
     typeGridH +
-    metaGridH +
-    textCardH +
+    20 +
+    metaBoxH +
+    24 +
+    textCardInnerH +
+    28 +
     photoSectionH +
+    16 +
     signatureH +
-    mottoFooterH +
-    48;
+    mottoFooterH;
 
   const canvas = document.createElement('canvas');
   canvas.width = W;
@@ -192,17 +211,16 @@ export async function renderReportToBlob(report: HealthReport): Promise<Blob> {
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, W, totalH);
 
-  // 1. Top Institutional Header (Navy)
+  // 1. Top Institutional Header
   ctx.fillStyle = '#0F2942';
   ctx.fillRect(0, 0, W, topBannerH);
 
-  // Subtle top cobalt accent line
-  ctx.fillStyle = '#2563EB';
+  ctx.fillStyle = '#1D63B8';
   ctx.fillRect(0, 0, W, 10);
 
-  // CSS Construtora logo badge on top right
+  // CSS Construtora logo badge
   const badgeX = W - PAD - LOGO_BOX_W;
-  const badgeY = 38;
+  const badgeY = Math.round((topBannerH - LOGO_BOX_H) / 2) + 4;
   ctx.fillStyle = '#FFFFFF';
   drawRoundedRect(ctx, badgeX, badgeY, LOGO_BOX_W, LOGO_BOX_H, 16);
   ctx.fill();
@@ -219,75 +237,84 @@ export async function renderReportToBlob(report: HealthReport): Promise<Blob> {
     ctx.drawImage(logoImg, drawX, drawY, drawW, drawH);
   } else {
     ctx.fillStyle = '#0F2942';
-    ctx.font = '800 32px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('CSS', badgeX + 84, badgeY + 56);
+    ctx.font = '800 34px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('CSS', badgeX + 82, badgeY + 58);
   }
 
-  // Project + EPS + Worksite
-  let y = 48;
+  let y = 52;
   ctx.fillStyle = '#93C5FD';
-  ctx.font = '700 20px "JetBrains Mono", monospace';
+  ctx.font = '700 23px "JetBrains Mono", monospace';
   ctx.fillText(`PROJETO: ${report.project || '—'}`, PAD, y);
 
-  y += 40;
+  y += 44;
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = '700 28px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(`EPS: ${report.eps || '—'}`, PAD, y);
+  ctx.font = '800 32px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(`EPS: ${report.eps || '—'}`, PAD, y, HEADER_TEXT_W);
 
-  y += 40;
-  ctx.fillStyle = '#CBD5E1';
-  ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
+  y += 42;
+  ctx.fillStyle = '#93C5FD';
+  ctx.font = '700 24px "Plus Jakarta Sans", sans-serif';
   ctx.fillText('OBRA:', PAD, y);
   ctx.fillStyle = '#F8FAFC';
+  ctx.font = '600 25px "Plus Jakarta Sans", sans-serif';
   workSiteLines.forEach((line, idx) => {
-    ctx.fillText(line, PAD + 78, y + idx * 30);
+    ctx.fillText(line, PAD + 84, y + idx * 34);
   });
 
-  // 2. Program Banner ("SAÚDE EM AÇÃO")
+  // 2. Program Banner
   y = topBannerH;
   ctx.fillStyle = '#F1F5F9';
   ctx.fillRect(0, y, W, programHeaderH);
 
   ctx.fillStyle = '#0F2942';
-  ctx.font = '800 38px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(report.programTitle || 'SAÚDE EM AÇÃO', PAD, y + 58);
+  ctx.font = '800 44px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(report.programTitle || 'SAÚDE EM AÇÃO', PAD, y + 62);
 
   ctx.fillStyle = '#1D63B8';
-  ctx.font = '700 22px "Plus Jakarta Sans", sans-serif';
+  ctx.font = '700 25px "Plus Jakarta Sans", sans-serif';
   ctx.fillText(
-    report.reportSubtitle || 'REPORTE DE AÇÕES & TREINAMENTO – 2026',
+    report.reportSubtitle || 'REPORTE DE AÇÕES & TREINAMENTO – 2026*',
     PAD,
-    y + 98
+    y + 106
   );
 
-  // Divider
   y += programHeaderH;
-  ctx.fillStyle = '#E2E8F0';
+  ctx.fillStyle = '#CBD5E1';
   ctx.fillRect(0, y, W, 2);
 
   // 3. Report Type Grid
-  y += 22;
+  y += 28;
   ctx.fillStyle = '#475569';
-  ctx.font = '700 18px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('TIPO DE AÇÃO:', PAD, y + 18);
+  ctx.font = '800 20px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('TIPO DE AÇÃO', PAD, y + 20);
 
-  const gridTop = y + 34;
-  const colW = INNER_W / 2;
+  const gridTop = y + 36;
+  const gapCol = 16;
+  const colW = (INNER_W - gapCol) / 2;
+  const itemRowH = 54;
   REPORT_TYPES.forEach((typeItem, idx) => {
     const col = idx % 2;
     const row = Math.floor(idx / 2);
-    const ix = PAD + col * colW;
-    const iy = gridTop + row * 40;
+    const ix = PAD + col * (colW + gapCol);
+    const iy = gridTop + row * (itemRowH + 10);
     const isChecked = report.selectedType === typeItem;
 
-    // Checkbox box
-    drawRoundedRect(ctx, ix, iy, 26, 26, 6);
+    drawRoundedRect(ctx, ix, iy, colW, itemRowH, 12);
+    ctx.fillStyle = isChecked ? '#EFF6FF' : '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = isChecked ? '#1D63B8' : '#CBD5E1';
+    ctx.lineWidth = isChecked ? 2.5 : 1.5;
+    ctx.stroke();
+
+    const cbX = ix + 14;
+    const cbY = iy + 13;
+    drawRoundedRect(ctx, cbX, cbY, 28, 28, 7);
     if (isChecked) {
       ctx.fillStyle = '#1D63B8';
       ctx.fill();
       ctx.fillStyle = '#FFFFFF';
       ctx.font = '800 18px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('X', ix + 6.5, iy + 20);
+      ctx.fillText('X', cbX + 7.5, cbY + 21);
     } else {
       ctx.strokeStyle = '#94A3B8';
       ctx.lineWidth = 2;
@@ -296,142 +323,172 @@ export async function renderReportToBlob(report: HealthReport): Promise<Blob> {
 
     ctx.fillStyle = isChecked ? '#0F2942' : '#475569';
     ctx.font = isChecked
-      ? '700 19px "Plus Jakarta Sans", sans-serif'
-      : '500 19px "Public Sans", sans-serif';
-    ctx.fillText(typeItem, ix + 38, iy + 20);
+      ? '700 21px "Plus Jakarta Sans", sans-serif'
+      : '500 20px "Public Sans", sans-serif';
+    ctx.fillText(typeItem, cbX + 40, iy + 34, colW - 64);
   });
 
   // 4. Local / Atividade / Data Box
-  y = topBannerH + programHeaderH + typeGridH;
+  y += typeGridH + 20;
   ctx.fillStyle = '#F8FAFC';
-  drawRoundedRect(ctx, PAD, y, INNER_W, 114, 14);
+  drawRoundedRect(ctx, PAD, y, INNER_W, metaBoxH, 16);
   ctx.fill();
   ctx.strokeStyle = '#CBD5E1';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  ctx.fillStyle = '#64748B';
-  ctx.font = '700 16px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('LOCAL:', PAD + 22, y + 34);
-  ctx.fillStyle = '#0F172A';
-  ctx.font = '600 21px "Public Sans", sans-serif';
-  ctx.fillText(report.local || '—', PAD + 102, y + 34, INNER_W - 130);
-
-  // Horizontal divider inside box
-  ctx.fillStyle = '#E2E8F0';
-  ctx.fillRect(PAD + 20, y + 54, INNER_W - 40, 1);
-
-  ctx.fillStyle = '#64748B';
-  ctx.font = '700 16px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('ATIVIDADE:', PAD + 22, y + 90);
-  ctx.fillStyle = '#0F172A';
-  ctx.font = '600 21px "Public Sans", sans-serif';
-  ctx.fillText(report.activity || '—', PAD + 138, y + 90, INNER_W - 380);
-
-  ctx.fillStyle = '#64748B';
-  ctx.font = '700 16px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('DATA:', W - PAD - 210, y + 90);
-  ctx.fillStyle = '#1D63B8';
-  ctx.font = '700 21px "JetBrains Mono", monospace';
-  ctx.fillText(formatDateBR(report.date), W - PAD - 144, y + 90);
-
-  // 5. Headline & Description Card
-  y += metaGridH;
-  ctx.fillStyle = '#FFFFFF';
-  drawRoundedRect(ctx, PAD, y, INNER_W, textCardH - 18, 16);
-  ctx.fill();
-  ctx.strokeStyle = '#E2E8F0';
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  let ty = y + 48;
-  ctx.fillStyle = '#0F2942';
-  ctx.font = '800 26px "Plus Jakarta Sans", sans-serif';
-  headlineLines.forEach((line) => {
-    ctx.fillText(line, PAD + 24, ty);
-    ty += 36;
+  ctx.fillStyle = '#64748B';
+  ctx.font = '800 18px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('LOCAL', PAD + 22, y + 32);
+  ctx.fillStyle = '#0F172A';
+  ctx.font = '600 24px "Public Sans", sans-serif';
+  localLines.forEach((line, idx) => {
+    ctx.fillText(line, PAD + 22, y + 66 + idx * 32);
   });
 
-  ty += 14;
-  ctx.fillStyle = '#334155';
-  ctx.font = '400 23px "Public Sans", sans-serif';
-  descLines.forEach((line) => {
-    if (line) ctx.fillText(line, PAD + 24, ty);
-    ty += 34;
+  const midLineY = y + localBoxH;
+  ctx.fillStyle = '#E2E8F0';
+  ctx.fillRect(PAD, midLineY, INNER_W, 2);
+
+  ctx.fillStyle = '#64748B';
+  ctx.font = '800 18px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('ATIVIDADE', PAD + 22, midLineY + 32);
+  ctx.fillStyle = '#0F172A';
+  ctx.font = '600 24px "Public Sans", sans-serif';
+  activityLines.forEach((line, idx) => {
+    ctx.fillText(line, PAD + 22, midLineY + 66 + idx * 32);
   });
+
+  // Vertical divider before Date
+  const dateColX = W - PAD - 230;
+  ctx.fillStyle = '#E2E8F0';
+  ctx.fillRect(dateColX, midLineY, 2, actBoxH);
+
+  ctx.fillStyle = '#64748B';
+  ctx.font = '800 18px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('DATA', dateColX + 22, midLineY + 32);
+  ctx.fillStyle = '#1D63B8';
+  ctx.font = '700 26px "JetBrains Mono", monospace';
+  ctx.fillText(formatDateBR(report.date) || '—', dateColX + 22, midLineY + 68);
+
+  // 5. Headline & Description Card
+  y += metaBoxH + 24;
+  ctx.fillStyle = '#FFFFFF';
+  drawRoundedRect(ctx, PAD, y, INNER_W, textCardInnerH, 16);
+  ctx.fill();
+  ctx.strokeStyle = '#CBD5E1';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  let ty = y + 50;
+  ctx.fillStyle = '#0F2942';
+  ctx.font = '800 32px "Plus Jakarta Sans", sans-serif';
+  headlineLines.forEach((line) => {
+    ctx.fillText(line, PAD + 24, ty);
+    ty += 42;
+  });
+
+  if (descLines.length > 0) {
+    ty += 14;
+    ctx.fillStyle = '#1E293B';
+    ctx.font = '400 26px "Public Sans", sans-serif';
+    descLines.forEach((line) => {
+      ctx.fillText(line, PAD + 24, ty);
+      ty += 36;
+    });
+  }
 
   if (closingLines.length > 0) {
     ty += 16;
     ctx.fillStyle = '#1D63B8';
-    ctx.font = '700 23px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '700 26px "Plus Jakarta Sans", sans-serif';
     closingLines.forEach((line) => {
       ctx.fillText(line, PAD + 24, ty);
-      ty += 32;
+      ty += 36;
     });
   }
 
   // 6. Field Photos
-  y += textCardH;
-  if (loadedPhotos.length === 1) {
-    const p = loadedPhotos[0];
-    drawCoverImage(ctx, p.img, PAD, y, INNER_W, 520, 16);
-    if (p.caption.trim()) {
-      ctx.fillStyle = '#475569';
-      ctx.font = '500 18px "Public Sans", sans-serif';
-      ctx.fillText(p.caption, PAD + 6, y + 550, INNER_W - 12);
+  y += textCardInnerH + 28;
+  if (loadedPhotos.length > 0) {
+    ctx.fillStyle = '#475569';
+    ctx.font = '800 20px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('REGISTROS FOTOGRÁFICOS', PAD, y + 20);
+
+    const countLabel = `${loadedPhotos.length} ${
+      loadedPhotos.length === 1 ? 'FOTO' : 'FOTOS'
+    }`;
+    ctx.font = '700 20px "JetBrains Mono", monospace';
+    const countW = ctx.measureText(countLabel).width;
+    ctx.fillText(countLabel, W - PAD - countW, y + 20);
+
+    const photosTop = y + 44;
+    if (loadedPhotos.length === 1) {
+      const p = loadedPhotos[0];
+      drawCoverImage(ctx, p.img, PAD, photosTop, INNER_W, 540, 16);
+      if (p.caption.trim()) {
+        ctx.fillStyle = '#334155';
+        ctx.font = '500 22px "Public Sans", sans-serif';
+        ctx.fillText(p.caption, PAD + 6, photosTop + 576, INNER_W - 12);
+      }
+    } else if (loadedPhotos.length === 2) {
+      const gap = 20;
+      const itemW = (INNER_W - gap) / 2;
+      loadedPhotos.forEach((p, idx) => {
+        const px = PAD + idx * (itemW + gap);
+        drawCoverImage(ctx, p.img, px, photosTop, itemW, 370, 16);
+        if (p.caption.trim()) {
+          ctx.fillStyle = '#334155';
+          ctx.font = '500 20px "Public Sans", sans-serif';
+          ctx.fillText(p.caption, px + 4, photosTop + 404, itemW - 8);
+        }
+      });
+    } else {
+      const gap = 20;
+      const itemW = (INNER_W - gap) / 2;
+      const anyCaptions = loadedPhotos.some((p) => p.caption.trim());
+      const rowH = anyCaptions ? 380 : 340;
+      const imgH = 320;
+      loadedPhotos.forEach((p, idx) => {
+        const col = idx % 2;
+        const row = Math.floor(idx / 2);
+        const isLastOdd =
+          idx === loadedPhotos.length - 1 && loadedPhotos.length % 2 === 1;
+        const px = PAD + col * (itemW + gap);
+        const py = photosTop + row * rowH;
+        const drawW = isLastOdd ? INNER_W : itemW;
+        drawCoverImage(ctx, p.img, px, py, drawW, imgH, 16);
+        if (p.caption.trim()) {
+          ctx.fillStyle = '#334155';
+          ctx.font = '500 19px "Public Sans", sans-serif';
+          ctx.fillText(p.caption, px + 4, py + imgH + 30, drawW - 8);
+        }
+      });
     }
-  } else if (loadedPhotos.length === 2) {
-    const gap = 20;
-    const itemW = (INNER_W - gap) / 2;
-    loadedPhotos.forEach((p, idx) => {
-      const px = PAD + idx * (itemW + gap);
-      drawCoverImage(ctx, p.img, px, y, itemW, 360, 16);
-      if (p.caption.trim()) {
-        ctx.fillStyle = '#475569';
-        ctx.font = '500 17px "Public Sans", sans-serif';
-        ctx.fillText(p.caption, px + 4, y + 390, itemW - 8);
-      }
-    });
-  } else if (loadedPhotos.length >= 3) {
-    const gap = 20;
-    const itemW = (INNER_W - gap) / 2;
-    loadedPhotos.forEach((p, idx) => {
-      const col = idx % 2;
-      const row = Math.floor(idx / 2);
-      const isLastOdd =
-        idx === loadedPhotos.length - 1 && loadedPhotos.length % 2 === 1;
-      const px = PAD + col * (itemW + gap);
-      const py = y + row * (330 + 20);
-      const drawW = isLastOdd ? INNER_W : itemW;
-      drawCoverImage(ctx, p.img, px, py, drawW, 300, 16);
-      if (p.caption.trim()) {
-        ctx.fillStyle = '#475569';
-        ctx.font = '500 16px "Public Sans", sans-serif';
-        ctx.fillText(p.caption, px + 4, py + 324, drawW - 8);
-      }
-    });
   }
 
   // 7. Team Signature & Responsible
-  y += photoSectionH + 8;
-  ctx.fillStyle = '#E2E8F0';
+  y += photoSectionH + 16;
+  ctx.fillStyle = '#CBD5E1';
   ctx.fillRect(PAD, y, INNER_W, 2);
 
   ctx.fillStyle = '#0F2942';
-  ctx.font = '600 21px "Plus Jakarta Sans", sans-serif';
+  ctx.font = '700 24px "Plus Jakarta Sans", sans-serif';
   ctx.fillText(
     report.teamSignature ||
       'CSS Construtora S/A – Equipe de Saúde e Segurança do Trabalho.',
     PAD,
-    y + 42
+    y + 46,
+    INNER_W
   );
 
   ctx.fillStyle = '#475569';
-  ctx.font = '600 20px "Public Sans", sans-serif';
+  ctx.font = '700 23px "Plus Jakarta Sans", sans-serif';
   ctx.fillText(
     `RESPONSÁVEL PELA AÇÃO: ${report.responsible || '—'}`,
     PAD,
-    y + 82
+    y + 88,
+    INNER_W
   );
 
   // 8. Motto Footer
@@ -440,10 +497,10 @@ export async function renderReportToBlob(report: HealthReport): Promise<Blob> {
   ctx.fillRect(0, footerY, W, mottoFooterH);
 
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = '800 24px "Plus Jakarta Sans", sans-serif';
+  ctx.font = '800 26px "Plus Jakarta Sans", sans-serif';
   const mottoText = report.zeroAccidentMotto || 'NOSSA META DIÁRIA É ZERO ACIDENTES';
   const mottoW = ctx.measureText(mottoText).width;
-  ctx.fillText(mottoText, (W - mottoW) / 2, footerY + 46);
+  ctx.fillText(mottoText, (W - mottoW) / 2, footerY + 50);
 
   return new Promise((resolve, reject) => {
     canvas.toBlob(
