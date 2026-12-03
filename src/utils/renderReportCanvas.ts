@@ -97,7 +97,7 @@ function drawCoverImage(
   ctx.restore();
 }
 
-const CSS_LOGO_SRC = '/assets/aistudio/WhatsApp_Image_2026-04-13_at_17.02.26_173b9435.jpeg';
+const CSS_LOGO_SRC = `${import.meta.env.BASE_URL}assets/aistudio/WhatsApp_Image_2026-04-13_at_17.02.26_173b9435.jpeg`;
 
 export async function renderReportToBlob(report: HealthReport): Promise<Blob> {
   const W = 1080;

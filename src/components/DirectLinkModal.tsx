@@ -63,7 +63,7 @@ export const DirectLinkModal: React.FC<DirectLinkModalProps> = ({
 
   const handleDownloadIcon = () => {
     const link = document.createElement('a');
-    link.href = '/pwa-512x512.png';
+    link.href = `${import.meta.env.BASE_URL}pwa-512x512.png`;
     link.download = 'icone-enfermagem-do-trabalho.png';
     document.body.appendChild(link);
     link.click();
@@ -102,7 +102,7 @@ export const DirectLinkModal: React.FC<DirectLinkModalProps> = ({
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
           <div className="flex items-center gap-3 min-w-0">
             <img
-              src="/pwa-192x192.png"
+              src={`${import.meta.env.BASE_URL}pwa-192x192.png`}
               alt="Ícone Enfermagem do Trabalho"
               referrerPolicy="no-referrer"
               className="h-11 w-11 shrink-0 rounded-xl border border-slate-200 object-cover"

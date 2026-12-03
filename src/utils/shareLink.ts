@@ -32,7 +32,8 @@ export function getStandaloneAppBaseUrl(): string {
   const saved = getSavedPublicUrl();
   if (saved) return saved;
   if (typeof window === 'undefined') return '';
-  return window.location.origin;
+  const basePath = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
+  return `${window.location.origin}${basePath}`;
 }
 
 export function buildDirectAppUrl(overrideBaseUrl?: string): string {

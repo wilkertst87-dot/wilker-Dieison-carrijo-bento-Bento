@@ -6,7 +6,10 @@ import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
+  const base = process.env.VITE_BASE || '/';
+
   return {
+    base,
     plugins: [
       react(),
       tailwindcss(),
@@ -21,7 +24,7 @@ export default defineConfig(() => {
           'assets/aistudio/WhatsApp_Image_2026-04-13_at_17.02.26_173b9435.jpeg',
         ],
         manifest: {
-          id: '/',
+          id: base,
           lang: 'pt-BR',
           name: 'Saúde em Ação — Enfermagem do Trabalho',
           short_name: 'Saúde SST',
@@ -32,23 +35,23 @@ export default defineConfig(() => {
           display: 'standalone',
           orientation: 'any',
           categories: ['medical', 'productivity'],
-          start_url: '/',
-          scope: '/',
+          start_url: base,
+          scope: base,
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: 'pwa-192x192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: 'pwa-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: 'pwa-maskable-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -58,14 +61,14 @@ export default defineConfig(() => {
             {
               name: 'Abrir Informes',
               short_name: 'Informes',
-              url: '/?tela=informe',
-              icons: [{src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png'}],
+              url: `${base}?tela=informe`,
+              icons: [{src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png'}],
             },
             {
               name: 'Novo Informe',
               short_name: 'Novo',
-              url: '/?tela=editor',
-              icons: [{src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png'}],
+              url: `${base}?tela=editor`,
+              icons: [{src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png'}],
             },
           ],
         },

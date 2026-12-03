@@ -42,7 +42,7 @@ const PhotoTile: React.FC<{
   );
 };
 
-const CSS_LOGO_SRC = '/assets/aistudio/WhatsApp_Image_2026-04-13_at_17.02.26_173b9435.jpeg';
+const CSS_LOGO_SRC = `${import.meta.env.BASE_URL}assets/aistudio/WhatsApp_Image_2026-04-13_at_17.02.26_173b9435.jpeg`;
 
 export const ReportPreviewCard: React.FC<ReportPreviewCardProps> = ({ report }) => {
   const photoCount = report.photos.length;

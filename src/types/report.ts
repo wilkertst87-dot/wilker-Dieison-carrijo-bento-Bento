@@ -136,12 +136,12 @@ export const createDefaultReport = (): HealthReport => ({
   photos: [
     {
       id: 'sample-1',
-      dataUrl: '/src/assets/images/first_aid_training_1796221933976.jpg',
+      dataUrl: `${import.meta.env.BASE_URL}src/assets/images/first_aid_training_1796221933976.jpg`,
       caption: 'Demonstração prática de atendimento inicial e curativos em campo.',
     },
     {
       id: 'sample-2',
-      dataUrl: '/src/assets/images/safety_briefing_team_1796221934227.jpg',
+      dataUrl: `${import.meta.env.BASE_URL}src/assets/images/safety_briefing_team_1796221934227.jpg`,
       caption: 'Orientações de prevenção e acionamento da equipe de saúde na integração.',
     },
   ],

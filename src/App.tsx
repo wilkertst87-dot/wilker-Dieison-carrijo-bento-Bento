@@ -273,7 +273,7 @@ export default function App() {
             className="flex items-center gap-3 font-display text-lg font-extrabold tracking-tight text-[#0F2942] whitespace-nowrap shrink-0"
           >
             <img
-              src="/pwa-192x192.png"
+              src={`${import.meta.env.BASE_URL}pwa-192x192.png`}
               alt="Ícone Enfermagem do Trabalho"
               referrerPolicy="no-referrer"
               className="h-8 w-8 rounded-lg border border-slate-200 object-cover"
@@ -341,7 +341,7 @@ export default function App() {
       <header className="no-print flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2.5 lg:hidden">
         <div className="flex items-center gap-2 whitespace-nowrap shrink-0">
           <img
-            src="/pwa-192x192.png"
+            src={`${import.meta.env.BASE_URL}pwa-192x192.png`}
             alt="Ícone Enfermagem do Trabalho"
             referrerPolicy="no-referrer"
             className="h-8 w-8 rounded-lg border border-slate-200 object-cover"
@@ -387,7 +387,7 @@ export default function App() {
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#1D63B8]/30 bg-white p-3.5 shadow-sm">
             <div className="flex items-center gap-3 min-w-0">
               <img
-                src="/pwa-192x192.png"
+                src={`${import.meta.env.BASE_URL}pwa-192x192.png`}
                 alt="Ícone Enfermagem do Trabalho"
                 referrerPolicy="no-referrer"
                 className="h-11 w-11 shrink-0 rounded-xl border border-slate-200 object-cover"
